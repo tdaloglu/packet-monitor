@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+validation_output/
+*.etl
+*.pcapng
+*.pcap
+.vscode/
