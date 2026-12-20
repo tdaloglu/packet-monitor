@@ -84,6 +84,7 @@ The first version captured 2 s ETL chunks and converted them to pcapng. On Windo
 ## Known limitations
 
 - pktmon real-time mode prints **text summaries**, not raw bytes. Fields come from pktmon's tcpdump-like description; anything the parser doesn't recognise is shown raw in *Info*.
+- **Display latency is about 1.5–2 s** (measured; max 3 s). No packets were lost at 100 or 1,000 packets/s.
 - Timestamps are time of day only (no date).
 - VLAN and 802.3/LLC lines are parsed in the tcpdump format, but that hasn't been confirmed against real pktmon output.
 - pktmon is a single global session. Don't run another pktmon capture at the same time.
