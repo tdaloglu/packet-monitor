@@ -1,0 +1,73 @@
+Collected Data:
+    Packet counters, packet capture
+
+Capture Type:
+    All packets
+
+Monitored Components:
+    Network adapters
+
+Packet Filters:
+    None
+Processing...
+
+12:15:09.255789900 PktGroupId 30, PktNumber 1, Appearance 0, Direction Rx , Type Ethernet , Component 12, Edge 1, Filter 0, OriginalSize 86, LoggedSize 86 
+	40-F4-C9-41-C6-24 > 33-33-00-00-00-0C, ethertype IPv6 (0x86dd), length 86: fe80::cdce:dc41:5864:87e6 > ff02::c: HBH ICMP6, multicast listener reportmax resp delay: 0 addr: ff02::c, length 24
+12:15:09.508537300 PktGroupId 31, PktNumber 1, Appearance 0, Direction Rx , Type Ethernet , Component 12, Edge 1, Filter 0, OriginalSize 86, LoggedSize 86 
+	40-F4-C9-41-C6-24 > 33-33-00-00-00-0C, ethertype IPv6 (0x86dd), length 86: fe80::cdce:dc41:5864:87e6 > ff05::c: HBH ICMP6, multicast listener reportmax resp delay: 0 addr: ff05::c, length 24
+12:15:09.806795000 PktGroupId 1688849860263939, PktNumber 1, Appearance 0, Direction Rx , Type Ethernet , Component 12, Edge 1, Filter 0, OriginalSize 90, LoggedSize 90 
+	34-19-4D-49-17-95 > 64-4E-D7-EE-ED-71, ethertype IPv4 (0x0800), length 90: 160.79.104.10.443 > 192.168.1.105.62321: UDP, length 48
+12:15:09.814953700 PktGroupId 3659174697238529, PktNumber 1, Appearance 0, Direction Tx , Type Ethernet , Component 12, Edge 1, Filter 0, OriginalSize 89, LoggedSize 89 
+	64-4E-D7-EE-ED-71 > 34-19-4D-49-17-95, ethertype IPv4 (0x0800), length 89: 192.168.1.105.62321 > 160.79.104.10.443: UDP, length 47
+12:15:09.941821200 PktGroupId 562949953421323, PktNumber 1, Appearance 0, Direction Tx , Type Ethernet , Component 12, Edge 1, Filter 0, OriginalSize 74, LoggedSize 74 
+	64-4E-D7-EE-ED-71 > 34-19-4D-49-17-95, ethertype IPv4 (0x0800), length 74: 192.168.1.105 > 8.8.8.8: ICMP echo request, id 1, seq 8, length 40
+12:15:09.973459300 PktGroupId 562949953421324, PktNumber 1, Appearance 0, Direction Rx , Type Ethernet , Component 12, Edge 1, Filter 0, OriginalSize 74, LoggedSize 74 
+	34-19-4D-49-17-95 > 64-4E-D7-EE-ED-71, ethertype IPv4 (0x0800), length 74: 8.8.8.8 > 192.168.1.105: ICMP echo reply, id 1, seq 8, length 40
+12:15:10.053364400 PktGroupId 562949953421325, PktNumber 1, Appearance 0, Direction Rx , Type Ethernet , Component 12, Edge 1, Filter 0, OriginalSize 60, LoggedSize 60 
+	DA-A5-4F-30-C3-71 > 01-00-5E-00-00-FB, ethertype IPv4 (0x0800), length 60: 192.168.1.101 > 224.0.0.251:  ip-proto-2 8
+12:15:10.319317800 PktGroupId 562949953421326, PktNumber 1, Appearance 0, Direction Rx , Type Ethernet , Component 12, Edge 1, Filter 0, OriginalSize 60, LoggedSize 60 
+	34-19-4D-49-17-95 > 64-4E-D7-EE-ED-71, ethertype IPv4 (0x0800), length 60: 204.79.197.222.443 > 192.168.1.105.52882: Flags [R.], seq 1024258524, ack 1005919571, win 0, length 0
+12:15:10.932335600 PktGroupId 562949953421327, PktNumber 1, Appearance 0, Direction Tx , Type Ethernet , Component 12, Edge 1, Filter 0, OriginalSize 171, LoggedSize 171 
+	64-4E-D7-EE-ED-71 > 40-F4-C9-41-C6-24, ethertype IPv4 (0x0800), length 171: 192.168.1.105.50928 > 192.168.1.108.8009: Flags [P.], seq 2171125846:2171125963, ack 1294510557, win 252, length 117
+12:15:10.935869100 PktGroupId 1125899906842631, PktNumber 1, Appearance 0, Direction Rx , Type Ethernet , Component 12, Edge 1, Filter 0, OriginalSize 171, LoggedSize 171 
+	40-F4-C9-41-C6-24 > 64-4E-D7-EE-ED-71, ethertype IPv4 (0x0800), length 171: 192.168.1.108.8009 > 192.168.1.105.50928: Flags [P.], seq 1294510557:1294510674, ack 2171125963, win 1171, length 117
+12:15:10.948426600 PktGroupId 1125899906842632, PktNumber 1, Appearance 0, Direction Tx , Type Ethernet , Component 12, Edge 1, Filter 0, OriginalSize 74, LoggedSize 74 
+	64-4E-D7-EE-ED-71 > 34-19-4D-49-17-95, ethertype IPv4 (0x0800), length 74: 192.168.1.105 > 8.8.8.8: ICMP echo request, id 1, seq 9, length 40
+12:15:10.980507500 PktGroupId 562949953421328, PktNumber 1, Appearance 0, Direction Rx , Type Ethernet , Component 12, Edge 1, Filter 0, OriginalSize 74, LoggedSize 74 
+	34-19-4D-49-17-95 > 64-4E-D7-EE-ED-71, ethertype IPv4 (0x0800), length 74: 8.8.8.8 > 192.168.1.105: ICMP echo reply, id 1, seq 9, length 40
+12:15:10.982758500 PktGroupId 4222124650659842, PktNumber 1, Appearance 0, Direction Tx , Type Ethernet , Component 12, Edge 1, Filter 0, OriginalSize 54, LoggedSize 54 
+	64-4E-D7-EE-ED-71 > 40-F4-C9-41-C6-24, ethertype IPv4 (0x0800), length 54: 192.168.1.105.50928 > 192.168.1.108.8009: Flags [.], ack 1294510674, win 252, length 0
+12:15:11.953675800 PktGroupId 1688849860263940, PktNumber 1, Appearance 0, Direction Tx , Type Ethernet , Component 12, Edge 1, Filter 0, OriginalSize 74, LoggedSize 74 
+	64-4E-D7-EE-ED-71 > 34-19-4D-49-17-95, ethertype IPv4 (0x0800), length 74: 192.168.1.105 > 8.8.8.8: ICMP echo request, id 1, seq 10, length 40
+12:15:11.986630700 PktGroupId 562949953421329, PktNumber 1, Appearance 0, Direction Rx , Type Ethernet , Component 12, Edge 1, Filter 0, OriginalSize 74, LoggedSize 74 
+	34-19-4D-49-17-95 > 64-4E-D7-EE-ED-71, ethertype IPv4 (0x0800), length 74: 8.8.8.8 > 192.168.1.105: ICMP echo reply, id 1, seq 10, length 40
+12:15:12.412093400 PktGroupId 32, PktNumber 1, Appearance 0, Direction Rx , Type Ethernet , Component 12, Edge 1, Filter 0, OriginalSize 60, LoggedSize 60 
+	34-19-4D-49-17-95 > FF-FF-FF-FF-FF-FF, ethertype ARP (0x0806), length 60: Request who-has 192.168.1.107 tell 192.168.1.1, length 46
+12:15:12.412096700 PktGroupId 33, PktNumber 1, Appearance 0, Direction Rx , Type Ethernet , Component 12, Edge 1, Filter 0, OriginalSize 60, LoggedSize 60 
+	34-19-4D-49-17-95 > FF-FF-FF-FF-FF-FF, ethertype ARP (0x0806), length 60: Request who-has 192.168.1.102 tell 192.168.1.1, length 46
+12:15:12.433443700 PktGroupId 34, PktNumber 1, Appearance 0, Direction Rx , Type Ethernet , Component 12, Edge 1, Filter 0, OriginalSize 60, LoggedSize 60 
+	34-19-4D-49-17-95 > FF-FF-FF-FF-FF-FF, ethertype ARP (0x0806), length 60: Request who-has 192.168.1.103 tell 192.168.1.1, length 46
+12:15:12.440633400 PktGroupId 35, PktNumber 1, Appearance 0, Direction Rx , Type Ethernet , Component 12, Edge 1, Filter 0, OriginalSize 60, LoggedSize 60 
+	34-19-4D-49-17-95 > FF-FF-FF-FF-FF-FF, ethertype ARP (0x0806), length 60: Request who-has 192.168.1.109 tell 192.168.1.1, length 46
+12:15:12.473258800 PktGroupId 36, PktNumber 1, Appearance 0, Direction Rx , Type Ethernet , Component 12, Edge 1, Filter 0, OriginalSize 60, LoggedSize 60 
+	34-19-4D-49-17-95 > FF-FF-FF-FF-FF-FF, ethertype ARP (0x0806), length 60: Request who-has 192.168.1.110 tell 192.168.1.1, length 46
+12:15:12.480617600 PktGroupId 37, PktNumber 1, Appearance 0, Direction Rx , Type Ethernet , Component 12, Edge 1, Filter 0, OriginalSize 60, LoggedSize 60 
+	34-19-4D-49-17-95 > FF-FF-FF-FF-FF-FF, ethertype ARP (0x0806), length 60: Request who-has 169.254.45.212 tell 192.168.1.1, length 46
+12:15:12.510456000 PktGroupId 38, PktNumber 1, Appearance 0, Direction Rx , Type Ethernet , Component 12, Edge 1, Filter 0, OriginalSize 60, LoggedSize 60 
+	34-19-4D-49-17-95 > 64-4E-D7-EE-ED-71, ethertype ARP (0x0806), length 60: Request who-has 192.168.1.105 tell 192.168.1.1, length 46
+12:15:12.510482600 PktGroupId 39, PktNumber 1, Appearance 0, Direction Tx , Type Ethernet , Component 12, Edge 1, Filter 0, OriginalSize 42, LoggedSize 42 
+	64-4E-D7-EE-ED-71 > 34-19-4D-49-17-95, ethertype ARP (0x0806), length 42: Reply 192.168.1.105 is-at 64-4E-D7-EE-ED-71, length 28
+12:15:12.761436300 PktGroupId 40, PktNumber 1, Appearance 0, Direction Rx , Type Ethernet , Component 12, Edge 1, Filter 0, OriginalSize 60, LoggedSize 60 
+	34-19-4D-49-17-95 > FF-FF-FF-FF-FF-FF, ethertype ARP (0x0806), length 60: Request who-has 192.168.1.107 tell 192.168.1.1, length 46
+12:15:12.780678100 PktGroupId 41, PktNumber 1, Appearance 0, Direction Rx , Type Ethernet , Component 12, Edge 1, Filter 0, OriginalSize 60, LoggedSize 60 
+	34-19-4D-49-17-95 > FF-FF-FF-FF-FF-FF, ethertype ARP (0x0806), length 60: Request who-has 192.168.1.102 tell 192.168.1.1, length 46
+12:15:12.813183800 PktGroupId 42, PktNumber 1, Appearance 0, Direction Rx , Type Ethernet , Component 12, Edge 1, Filter 0, OriginalSize 60, LoggedSize 60 
+	34-19-4D-49-17-95 > FF-FF-FF-FF-FF-FF, ethertype ARP (0x0806), length 60: Request who-has 192.168.1.103 tell 192.168.1.1, length 46
+12:15:12.820813600 PktGroupId 43, PktNumber 1, Appearance 0, Direction Rx , Type Ethernet , Component 12, Edge 1, Filter 0, OriginalSize 60, LoggedSize 60 
+	34-19-4D-49-17-95 > FF-FF-FF-FF-FF-FF, ethertype ARP (0x0806), length 60: Request who-has 192.168.1.109 tell 192.168.1.1, length 46
+12:15:12.853491300 PktGroupId 44, PktNumber 1, Appearance 0, Direction Rx , Type Ethernet , Component 12, Edge 1, Filter 0, OriginalSize 60, LoggedSize 60 
+	34-19-4D-49-17-95 > FF-FF-FF-FF-FF-FF, ethertype ARP (0x0806), length 60: Request who-has 192.168.1.110 tell 192.168.1.1, length 46
+12:15:12.871321700 PktGroupId 45, PktNumber 1, Appearance 0, Direction Rx , Type Ethernet , Component 12, Edge 1, Filter 0, OriginalSize 60, LoggedSize 60 
+	34-19-4D-49-17-95 > FF-FF-FF-FF-FF-FF, ethertype ARP (0x0806), length 60: Request who-has 169.254.45.212 tell 192.168.1.1, length 46
+Failed to communicate with the PktMon driver: AygÄ±t komutu algÄ±layamÄ±yor.
+

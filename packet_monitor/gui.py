@@ -1,7 +1,6 @@
 """Minimal tkinter GUI: adapter picker, Start / Stop / Clean, live table."""
 from __future__ import annotations
 
-import datetime as dt
 import queue
 import threading
 import tkinter as tk
@@ -15,23 +14,15 @@ MAX_ROWS = 10000          # display cap only; oldest rows are removed
 MAX_ROWS_PER_POLL = 500   # keeps each GUI update short (< ~50 ms)
 ALL_NICS = "All network adapters"
 
-COLUMNS = [("no", "No.", 60), ("time", "Time", 125), ("src_mac", "Src MAC", 130),
+COLUMNS = [("no", "No.", 60), ("time", "Time", 125), ("dir", "Dir", 40), ("src_mac", "Src MAC", 130),
            ("dst_mac", "Dst MAC", 130), ("ethertype", "EtherType", 80),
            ("src", "Source", 200), ("dst", "Destination", 200),
            ("protocol", "Protocol", 80), ("length", "Len", 60), ("info", "Info", 320)]
 
 
-def fmt_time(ts: float) -> str:
-    if ts > 1e9:  # looks like Unix epoch
-        return dt.datetime.fromtimestamp(ts).strftime("%H:%M:%S.%f")
-    return f"{ts:.6f}"
-
-
 class App:
-    def __init__(self, root: tk.Tk, chunk_seconds: float = 2.0, keep_files: bool = False):
+    def __init__(self, root: tk.Tk):
         self.root = root
-        self.chunk_seconds = chunk_seconds
-        self.keep_files = keep_files
         self.q: queue.Queue = queue.Queue()
         self.worker: CaptureWorker | None = None
         self.counter = 0
@@ -95,8 +86,7 @@ class App:
                 "pktmon needs Administrator rights and will probably fail.\nTry anyway?"):
             return
         component = self.adapters.get(self.adapter_var.get(), "nics")
-        self.worker = CaptureWorker(self.q, component, self.chunk_seconds,
-                                    keep_files=self.keep_files)
+        self.worker = CaptureWorker(self.q, component)
         self.worker.start()
         self.btn_start.config(state="disabled")
         self.btn_stop.config(state="normal")
@@ -107,7 +97,7 @@ class App:
         if self.worker:
             self.worker.request_stop()
             self.btn_stop.config(state="disabled")
-            self.status_var.set("Stopping (processing last chunk) ...")
+            self.status_var.set("Stopping pktmon ...")
 
     def clean(self) -> None:
         self.tree.delete(*self.tree.get_children())
@@ -173,7 +163,7 @@ class App:
         for p in rows:
             self.counter += 1
             self.tree.insert("", "end", values=(
-                self.counter, fmt_time(p.timestamp), p.src_mac, p.dst_mac, p.ethertype,
+                self.counter, p.time[:15], p.direction, p.src_mac, p.dst_mac, p.ethertype,
                 p.src, p.dst, p.protocol, p.length, p.info))
         children = self.tree.get_children()
         if len(children) > MAX_ROWS:

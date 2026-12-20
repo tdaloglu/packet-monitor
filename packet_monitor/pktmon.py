@@ -46,7 +46,7 @@ def run(args: list[str], timeout: float = 60) -> subprocess.CompletedProcess:
         return subprocess.run(
             [PKTMON, *args],
             capture_output=True,
-            text=True,
+            encoding="utf-8",  # pktmon writes UTF-8 (verified on Windows 11 26300)
             errors="replace",
             timeout=timeout,
             creationflags=_NO_WINDOW,
@@ -92,34 +92,16 @@ def remove_filters() -> None:
     _check(run(["filter", "remove"]), "pktmon filter remove")
 
 
-def start(etl_path: str, component: str = "nics") -> None:
-    """Start capture of full packets at NIC level into etl_path.
+def realtime_args(component: str = "nics") -> list[str]:
+    """Command line for one continuous real-time capture of full packets at NIC level.
 
     component: 'nics' (all adapters) or a component id from list_adapters().
+    The process prints two text lines per packet until `pktmon stop` is run.
     """
-    _check(
-        run(["start", "--capture", "--comp", component, "--pkt-size", "0", "--file-name", etl_path]),
-        "pktmon start",
-    )
+    return [PKTMON, "start", "--capture", "--comp", component, "--pkt-size", "0",
+            "--log-mode", "real-time"]
 
 
 def stop(check: bool = True) -> str:
     proc = run(["stop"])
     return _check(proc, "pktmon stop") if check else (proc.stdout or "") + (proc.stderr or "")
-
-
-_convert_verb: str | None = None  # remembers which command worked
-
-
-def convert_to_pcapng(etl_path: str, out_path: str) -> None:
-    """Convert ETL to pcapng. Newer builds use 'pcapng', older 'etl2pcap'."""
-    global _convert_verb
-    verbs = [_convert_verb] if _convert_verb else ["pcapng", "etl2pcap"]
-    errors = []
-    for verb in verbs:
-        proc = run([verb, etl_path, "--out", out_path], timeout=120)
-        if proc.returncode == 0 and os.path.exists(out_path):
-            _convert_verb = verb
-            return
-        errors.append(f"{verb}: exit {proc.returncode}: {(proc.stdout + proc.stderr).strip()}")
-    raise PktmonError("ETL conversion failed. " + " | ".join(errors))

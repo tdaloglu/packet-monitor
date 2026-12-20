@@ -1,29 +1,26 @@
 # Status (2026-12-20)
 
-## Tested (Linux dev sandbox, Python 3.12, no pktmon)
+## Backend decision
+Chunked ETL capture measured on Windows 11 (build 26300): each `pktmon stop`/`start` cycle lost ~0.9 s of traffic.
+28.1 % loss with 2 s chunks, 13.9 % with 5 s (tools/measure_gap.py, 2000 packets at 100/s, 0 duplicates).
+**Switched to one continuous `--log-mode real-time` session with text parsing.** The chunk version is kept in git history (39d8469).
 
-- [x] Frame parser: Ethernet II, VLAN, 802.3/LLC (STP), ARP, IPv4 (TCP/UDP/ICMP/IGMP/fragments), IPv6 (UDP/ICMPv6), unknown EtherType, truncated/short frames (unit tests)
-- [x] pcapng reader (µs and 100 ns timestamp resolution, truncated file) and classic pcap reader. Cross-checked against files written by scapy
-- [x] Capture worker loop with pktmon **faked**: rolling chunks, every start matched by a stop, filters removed first, adapter id passed through, chunk files deleted, error → GUI + session stopped
-- [x] GUI under a virtual display with fake capture: adapter list, Start/Stop/Clean, live insertion, 10k-row cap, correct totals. Worst UI pause 313 ms at a synthetic 40,000 packets/s
-- [x] `pktmon list` parser against the **documented** layout (not real output)
+## Tested on Windows 11 (build 26300, Python 3.14.3, admin)
+- [x] pktmon help / list; 4 real adapters parsed
+- [x] filter remove, `--comp nics --pkt-size 0` capture; `--comp nics` produces no duplicates
+- [x] Real-time mode output format: metadata line + tab-indented description line, UTF-8
+- [x] Chunk backend loss measured (see above) -> rejected
 
-## Tested on Windows 11 (build 26300, Python 3.14.3, admin) via validate_pktmon.py
+## Tested in the Linux sandbox (no pktmon)
+- [x] Parser against the **real** real-time sample (tests/data): 29/29 packets, ARP, ICMP, ICMPv6, IGMP, TCP, UDP, IPv6 multicast, ports, direction, adapter id
+- [x] Parser edge cases: unknown EtherType, LLDP, address/port splitting, missing description line, raw fallback
+- [x] CaptureWorker with a fake process: stale session cleared and filters removed before start, adapter id passed, stop, unexpected-exit error
+- [x] GUI end to end with a real subprocess replaying the sample through a pipe: single packet on a quiet stream shown about 90 ms later; 40,021/40,021 packets in a 20k/s burst; Stop works; worst UI pause 435 ms during the burst
 
-- [x] pktmon help / list; 4 real adapters parsed (Realtek GbE, Wi-Fi 6E, Aruba L2 virtual, Bluetooth PAN)
-- [x] filter remove, start `--capture --comp nics --pkt-size 0`, stop
-- [x] ETL -> pcapng with verb `pcapng` (154 ms for a 5 s capture)
-- [x] pktmon pcapng: link type 1 (Ethernet), Unix-epoch timestamps, full-length frames
-- [x] Real traffic decoded: ARP, ICMP, IGMP, TCP, UDP; no duplicate packets with `--comp nics`
-- [x] Real-time text mode runs (sample saved, not yet analysed)
-- [!] Restart timing: `pktmon stop` 978 ms + `start` 166 ms => up to ~1.1 s blind per chunk
-
-## Pending: must be tested on the Windows 11 PC (admin)
-
-- [ ] `tools\measure_gap.py`: actual packet loss per chunk restart
-- [ ] GUI end-to-end with real traffic; Stop and window close leave no pktmon session (`pktmon status`)
-- [ ] Behaviour when not elevated (expected: clear error)
-
-## Pending: features / decisions
-
-- [ ] Decide if the restart gap is acceptable. If not, evaluate the real-time text mode (`validation_output\realtime_sample.txt`)
+## Pending: run on the Windows PC (admin)
+- [ ] `tools\validate_pktmon.py` with the new backend
+- [ ] `tools\measure_gap.py` at 100/s and `--rate 1000`: real loss and latency
+- [ ] Whether pktmon buffers its stdout when piped (would show as high latency on a quiet network)
+- [ ] GUI end to end: Start/Stop/Clean, adapter selection, window close leaves no session
+- [ ] Behaviour when not elevated
+- [ ] VLAN / 802.3 LLC lines in real pktmon output (parser follows the tcpdump format; not yet confirmed)

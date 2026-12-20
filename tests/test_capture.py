@@ -1,80 +1,92 @@
-"""CaptureWorker with pktmon replaced by fakes (no Windows/admin needed)."""
+"""CaptureWorker with pktmon replaced by a fake process replaying real output."""
 import os
 import queue
-import tempfile
-import time
+import threading
 import unittest
 from unittest import mock
 
 from packet_monitor import capture
-from tests import helpers as h
+
+SAMPLE = os.path.join(os.path.dirname(__file__), "data", "realtime_sample.txt")
 
 
-class FakePktmon:
-    def __init__(self):
-        self.calls = []
+class FakeProc:
+    """Replays sample lines, then blocks until 'pktmon stop' is called (like pktmon)."""
 
-    def start(self, path, comp):
-        self.calls.append(("start", comp))
-        with open(path, "wb") as f:
-            f.write(b"etl")
+    def __init__(self, lines, stop_event, exit_on_its_own=False):
+        self._lines, self._stop, self._own = lines, stop_event, exit_on_its_own
+        self.returncode = None
+        self.stdout = self._gen()
 
-    def stop(self, check=True):
-        self.calls.append(("stop", check))
-        return ""
+    def _gen(self):
+        yield from self._lines
+        if not self._own:
+            self._stop.wait(5)
+        self.returncode = 0 if not self._own else 1
 
-    def remove_filters(self):
-        self.calls.append(("filter remove",))
+    def wait(self, timeout=None):
+        return self.returncode
 
-    def convert_to_pcapng(self, etl, out):
-        with open(out, "wb") as f:
-            f.write(h.pcapng([h.eth(0x0806, h.arp_request())] * 3))
+    def poll(self):
+        return self.returncode
+
+    def kill(self):
+        self.returncode = -9
 
 
 class CaptureTests(unittest.TestCase):
-    def test_rolling_chunks(self):
-        fake = FakePktmon()
+    def run_worker(self, lines, own_exit=False, stop_after_first=True):
+        stop_event = threading.Event()
+        calls = []
+
+        def fake_stop(check=True):
+            calls.append("stop")
+            if any(isinstance(c, tuple) for c in calls):  # only once the session runs
+                stop_event.set()
+            return ""
+
+        def fake_popen(args, **kw):
+            calls.append(("popen", args))
+            return FakeProc(lines, stop_event, own_exit)
+
         q = queue.Queue()
-        with tempfile.TemporaryDirectory() as d, mock.patch.multiple(
-                capture.pktmon, start=fake.start, stop=fake.stop,
-                remove_filters=fake.remove_filters, convert_to_pcapng=fake.convert_to_pcapng):
-            w = capture.CaptureWorker(q, "9", chunk_seconds=0.05, workdir=d)
+        with mock.patch.object(capture.pktmon, "stop", fake_stop), \
+             mock.patch.object(capture.pktmon, "remove_filters", lambda: calls.append("filter remove")), \
+             mock.patch.object(capture.subprocess, "Popen", fake_popen):
+            w = capture.CaptureWorker(q, "12")
             w.start()
-            time.sleep(0.3)
-            w.request_stop()
-            w.join(5)
+            first = q.get(timeout=5)
+            if stop_after_first and not own_exit:
+                # wait until all sample packets arrived, then stop
+                msgs = [first]
+                while sum(len(v) for k, v in msgs if k == "packets") < 29:
+                    msgs.append(q.get(timeout=5))
+                w.request_stop()
+            else:
+                msgs = [first]
+            w.join(10)
             self.assertFalse(w.is_alive())
-            self.assertEqual(os.listdir(d), [])  # chunk files cleaned up
-        msgs = []
         while not q.empty():
             msgs.append(q.get())
+        return msgs, calls
+
+    def test_stream_and_stop(self):
+        with open(SAMPLE, encoding="utf-8") as f:
+            lines = f.readlines()
+        msgs, calls = self.run_worker(lines)
         packets = [p for k, v in msgs if k == "packets" for p in v]
-        self.assertGreaterEqual(len(packets), 6)
-        self.assertTrue(all(p.protocol == "ARP" for p in packets))
-        self.assertEqual(msgs[-1][0], "stopped")
-        self.assertIn(("filter remove",), fake.calls)
-        self.assertIn(("start", "9"), fake.calls)
-        starts = sum(1 for c in fake.calls if c[0] == "start")
-        stops = sum(1 for c in fake.calls if c == ("stop", True))
-        self.assertEqual(starts, stops)  # every session stopped
-
-    def test_error_reported_and_session_stopped(self):
-        q = queue.Queue()
-        fake = FakePktmon()
-
-        def bad_convert(etl, out):
-            raise RuntimeError("boom")
-
-        with tempfile.TemporaryDirectory() as d, mock.patch.multiple(
-                capture.pktmon, start=fake.start, stop=fake.stop,
-                remove_filters=fake.remove_filters, convert_to_pcapng=bad_convert):
-            w = capture.CaptureWorker(q, chunk_seconds=0.05, workdir=d)
-            w.start()
-            w.join(5)
-        msgs = [q.get() for _ in range(q.qsize())]
-        self.assertIn(("error", "boom"), msgs)
+        self.assertEqual(len(packets), 29)
+        self.assertEqual(calls[:2], ["stop", "filter remove"])  # stale session cleared, filters removed
+        self.assertIn("12", calls[2][1])                          # adapter id passed to pktmon
         self.assertEqual(msgs[-1], ("stopped", None))
-        self.assertEqual(fake.calls[-1], ("stop", False))  # running session closed
+        self.assertNotIn("error", [k for k, _ in msgs])
+
+    def test_unexpected_exit_reported(self):
+        msgs, _ = self.run_worker(["Access is denied.\n"], own_exit=True, stop_after_first=False)
+        errors = [v for k, v in msgs if k == "error"]
+        self.assertEqual(len(errors), 1)
+        self.assertIn("Access is denied.", errors[0])
+        self.assertEqual(msgs[-1], ("stopped", None))
 
 
 if __name__ == "__main__":

@@ -1,109 +1,73 @@
-"""Background capture: rolling pktmon chunks -> parsed packets -> queue.
+"""Background capture: one continuous pktmon real-time session -> queue.
 
-pktmon cannot stream raw frames live, so the worker records short ETL
-chunks. After each chunk it stops pktmon, immediately starts the next chunk,
-then converts and parses the finished one while the next is recording.
+The worker thread starts `pktmon start ... --log-mode real-time`, reads its
+stdout line by line, turns line pairs into Packets and puts them on the
+queue. Stopping runs `pktmon stop`, which makes the pktmon process exit.
 
 Messages put on out_queue (kind, payload):
     ("packets", list[Packet])   ("status", str)   ("error", str)   ("stopped", None)
 """
 from __future__ import annotations
 
-import os
 import queue
-import tempfile
+import subprocess
 import threading
-import time
 
-from . import pcapfile, pktmon
-from .parser import parse_frame
-
-BATCH = 500
+from . import pktmon
+from .parser import LineParser
 
 
 class CaptureWorker(threading.Thread):
-    def __init__(self, out_queue: queue.Queue, component: str = "nics",
-                 chunk_seconds: float = 2.0, workdir: str | None = None,
-                 keep_files: bool = False):
+    def __init__(self, out_queue: queue.Queue, component: str = "nics"):
         super().__init__(daemon=True, name="pktmon-capture")
         self.q = out_queue
         self.component = component
-        self.chunk_seconds = chunk_seconds
-        self.workdir = workdir or os.path.join(tempfile.gettempdir(), "packet_monitor")
-        self.keep_files = keep_files
-        self._stop_event = threading.Event()
-        self._session_active = False
+        self._stop_requested = threading.Event()
+        self.proc: subprocess.Popen | None = None
 
     def request_stop(self) -> None:
-        self._stop_event.set()
-
-    def _etl(self, idx: int) -> str:
-        return os.path.join(self.workdir, f"chunk_{idx:06d}.etl")
-
-    def _start(self, path: str) -> None:
-        pktmon.start(path, self.component)
-        self._session_active = True
-
-    def _stop_session(self) -> None:
-        pktmon.stop()
-        self._session_active = False
+        """Non-blocking: `pktmon stop` takes ~1 s, so run it off the caller's thread."""
+        if not self._stop_requested.is_set():
+            self._stop_requested.set()
+            threading.Thread(target=lambda: pktmon.stop(check=False), daemon=True).start()
 
     def run(self) -> None:
+        parser = LineParser()
+        count = 0
         try:
-            os.makedirs(self.workdir, exist_ok=True)
             pktmon.stop(check=False)   # clear a session left over from a crash
             pktmon.remove_filters()    # requirement: never filter
-            idx = 0
-            current = self._etl(idx)
-            self._start(current)
-            self.q.put(("status", f"Capturing on '{self.component}' ..."))
-            while True:
-                stopping = self._stop_event.wait(self.chunk_seconds)
-                t0 = time.monotonic()
-                self._stop_session()
-                gap_ms = None
-                nxt = None
-                if not stopping:
-                    idx += 1
-                    nxt = self._etl(idx)
-                    self._start(nxt)
-                    gap_ms = (time.monotonic() - t0) * 1000
-                count = self._process(current)
-                gap_txt = f", restart gap <= {gap_ms:.0f} ms" if gap_ms is not None else ""
-                self.q.put(("status", f"Chunk {idx}: {count} packets{gap_txt}"))
-                if stopping:
-                    break
-                current = nxt
+            self.proc = subprocess.Popen(
+                pktmon.realtime_args(self.component),
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                encoding="utf-8", errors="replace", bufsize=1,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            self.q.put(("status", f"Capturing on '{self.component}' (real-time) ..."))
+            # Each packet is queued as soon as its line pair is complete, so a
+            # quiet network never leaves a packet waiting; the GUI batches inserts.
+            for line in self.proc.stdout:
+                pkt = parser.feed(line)
+                if pkt is not None:
+                    self.q.put(("packets", [pkt]))
+                    count += 1
+            last = parser.flush()
+            if last is not None:
+                self.q.put(("packets", [last]))
+                count += 1
+            self.proc.wait(timeout=10)
+            if not self._stop_requested.is_set():
+                # pktmon exited on its own: report what it printed.
+                detail = " | ".join(parser.other_lines[-5:]) or f"exit code {self.proc.returncode}"
+                self.q.put(("error", f"pktmon stopped unexpectedly: {detail}"))
+            else:
+                self.q.put(("status", f"Stopped. {count} packets captured."))
         except Exception as exc:  # report everything to the GUI
             self.q.put(("error", str(exc)))
         finally:
-            if self._session_active:
+            if self.proc is not None and self.proc.poll() is None:
                 pktmon.stop(check=False)
-                self._session_active = False
+                try:
+                    self.proc.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    self.proc.kill()
             self.q.put(("stopped", None))
-
-    def _process(self, etl_path: str) -> int:
-        if not os.path.exists(etl_path):
-            return 0
-        pcap_path = etl_path[:-4] + ".pcapng"
-        count = 0
-        try:
-            pktmon.convert_to_pcapng(etl_path, pcap_path)
-            batch = []
-            for ts, orig_len, data, linktype in pcapfile.read_file(pcap_path):
-                batch.append(parse_frame(ts, orig_len, data, linktype))
-                if len(batch) >= BATCH:
-                    self.q.put(("packets", batch))
-                    count += len(batch)
-                    batch = []
-            if batch:
-                self.q.put(("packets", batch))
-                count += len(batch)
-        finally:
-            if not self.keep_files:
-                for p in (etl_path, pcap_path):
-                    try:
-                        os.remove(p)
-                    except OSError:
-                        pass
-        return count
