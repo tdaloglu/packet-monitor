@@ -8,13 +8,19 @@
 - [x] GUI under a virtual display with fake capture: adapter list, Start/Stop/Clean, live insertion, 10k-row cap, correct totals. Worst UI pause 313 ms at a synthetic 40,000 packets/s
 - [x] `pktmon list` parser against the **documented** layout (not real output)
 
+## Tested on Windows 11 (build 26300, Python 3.14.3, admin) via validate_pktmon.py
+
+- [x] pktmon help / list; 4 real adapters parsed (Realtek GbE, Wi-Fi 6E, Aruba L2 virtual, Bluetooth PAN)
+- [x] filter remove, start `--capture --comp nics --pkt-size 0`, stop
+- [x] ETL -> pcapng with verb `pcapng` (154 ms for a 5 s capture)
+- [x] pktmon pcapng: link type 1 (Ethernet), Unix-epoch timestamps, full-length frames
+- [x] Real traffic decoded: ARP, ICMP, IGMP, TCP, UDP; no duplicate packets with `--comp nics`
+- [x] Real-time text mode runs (sample saved, not yet analysed)
+- [!] Restart timing: `pktmon stop` 978 ms + `start` 166 ms => up to ~1.1 s blind per chunk
+
 ## Pending: must be tested on the Windows 11 PC (admin)
 
-- [ ] `tools\validate_pktmon.py` passes (real pktmon start/stop/filter/convert)
-- [ ] Which convert verb works on this build (`pcapng` vs `etl2pcap`)
-- [ ] Real `pktmon list` output parses into adapters
-- [ ] pcapng produced by pktmon reads correctly (link type, timestamps)
-- [ ] Measured restart gap per chunk and packet loss during it
+- [ ] `tools\measure_gap.py`: actual packet loss per chunk restart
 - [ ] GUI end-to-end with real traffic; Stop and window close leave no pktmon session (`pktmon status`)
 - [ ] Behaviour when not elevated (expected: clear error)
 
